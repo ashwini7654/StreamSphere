@@ -43,6 +43,20 @@ export const openApiSpec = {
         },
       },
     },
+    '/metrics': {
+      get: {
+        summary: 'Prometheus text-format metrics',
+        tags: ['Observability'],
+        responses: { '200': { description: 'Prometheus metrics' } },
+      },
+    },
+    '/api/v1/categories': {
+      get: {
+        summary: 'List content categories',
+        tags: ['Catalog'],
+        responses: { '200': { description: 'Categories list' } },
+      },
+    },
     '/api/v1/auth/register': {
       post: {
         summary: 'Register a new viewer account',
@@ -119,6 +133,22 @@ export const openApiSpec = {
         tags: ['Media'],
         security: [{ bearerAuth: [] }],
         responses: { '200': { description: 'Presigned URL generated' } },
+      },
+    },
+    '/api/v1/content/{id}/assets': {
+      get: {
+        summary: 'List media assets for a content item',
+        tags: ['Media'],
+        security: [{ bearerAuth: [] }],
+        responses: { '200': { description: 'Media assets list' } },
+      },
+    },
+    '/api/v1/content/{id}/renditions': {
+      get: {
+        summary: 'List transcoded renditions and thumbnails for a content item',
+        tags: ['Media'],
+        security: [{ bearerAuth: [] }],
+        responses: { '200': { description: 'Renditions and thumbnails' } },
       },
     },
     '/api/v1/content/{id}/assets/complete': {
@@ -292,12 +322,42 @@ export const openApiSpec = {
         responses: { '200': { description: 'User subscriptions' } },
       },
     },
+    '/api/v1/admin/users': {
+      get: {
+        summary: 'Search and paginate users with current subscription status',
+        tags: ['Admin'],
+        security: [{ bearerAuth: [] }],
+        responses: { '200': { description: 'Users list' } },
+      },
+    },
     '/api/v1/admin/users/{userId}/entitlements': {
+      get: {
+        summary: 'List active entitlements for a user',
+        tags: ['Admin'],
+        security: [{ bearerAuth: [] }],
+        responses: { '200': { description: 'User entitlements' } },
+      },
       post: {
         summary: 'Grant manual/promo entitlement (writes immutable audit_logs)',
         tags: ['Admin'],
         security: [{ bearerAuth: [] }],
         responses: { '201': { description: 'Entitlement granted' } },
+      },
+    },
+    '/api/v1/admin/entitlements/{id}': {
+      delete: {
+        summary: 'Revoke a direct entitlement (writes immutable audit_logs)',
+        tags: ['Admin'],
+        security: [{ bearerAuth: [] }],
+        responses: { '204': { description: 'Entitlement revoked' } },
+      },
+    },
+    '/api/v1/admin/audit-logs': {
+      get: {
+        summary: 'List recent immutable audit logs',
+        tags: ['Admin'],
+        security: [{ bearerAuth: [] }],
+        responses: { '200': { description: 'Audit logs list' } },
       },
     },
     '/api/v1/admin/subscriptions/{id}': {
