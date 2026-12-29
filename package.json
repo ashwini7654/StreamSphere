@@ -1,0 +1,17 @@
+{
+  "name": "streamsphere-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/web",
+    "apps/api",
+    "packages/shared"
+  ],
+  "scripts": {
+    "infra:up": "docker compose -f infra/docker-compose.yml up -d postgres redis minio mailpit",
+    "infra:down": "docker compose -f infra/docker-compose.yml down",
+    "infra:config": "docker compose -f infra/docker-compose.yml config",
+    "db:migrate": "npm --workspace=apps/api run db:migrate",
+    "db:seed": "npm --workspace=apps/api run db:seed"
+  }
+}
