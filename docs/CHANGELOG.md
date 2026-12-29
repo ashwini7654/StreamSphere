@@ -2,6 +2,15 @@
 
 All notable changes to StreamSphere will be documented in this file.
 
+## [0.4.0] - 2026-12-29 (Phase 4: Next.js 15 App Router Frontend)
+
+### Added
+- Next.js 15 App Router + TypeScript + Tailwind CSS frontend (`apps/web/`) with React Query, `react-hook-form` + `zod` validation, and `lucide-react`.
+- Typed API client (`src/lib/api.ts`) with automatic `x-request-id` correlation and single-flight refresh token rotation, plus `AuthProvider` (`src/lib/auth-context.tsx`).
+- Public viewer pages: `/` (Discovery Home with recommendations & category shelves), `/browse` (search, category chips, sort, pagination), `/content/[slug]` (detail, playlists, playback session start with `401`/`403`/`409` handling), `/watch/[slug]` (HTML5 video player with periodic heartbeats & cleanup), `/playlists`, `/subscriptions`, `/account`, `/login`, `/signup`.
+- Role-gated operator consoles: `/studio` (`content_editor` / `administrator`), `/ops` (`media_ops` / `administrator`), `/admin` (`subscription_support` / `administrator`).
+- Vitest + React Testing Library test suite (`apps/web/tests/components.test.tsx`).
+
 ## [0.3.0] - 2026-12-29 (Phase 3: Python Media Processing, Recommendations & Analytics)
 
 ### Added

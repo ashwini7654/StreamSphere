@@ -126,3 +126,16 @@ apps/media-python/.venv/Scripts/python.exe apps/media-python/benchmarks/benchmar
 - **Media Processing**: `POST /api/v1/processing/validate`, `POST /api/v1/processing/jobs`, `GET /api/v1/processing/jobs/{job_id}`, `POST /api/v1/processing/jobs/{job_id}/retry`
 - **Recommendations**: `GET /api/v1/recommendations/{user_id}`
 - **Analytics**: `GET /api/v1/analytics/overview`, `GET /api/v1/analytics/content/{content_id}`
+
+## Phase 4 Next.js 15 Frontend (`apps/web`)
+
+### Run Dev Server, Production Build & Tests
+```powershell
+npm --workspace=apps/web run dev
+npm --workspace=apps/web run build
+npm --workspace=apps/web run test
+```
+
+### Frontend Routes
+- **Public & Viewer**: `/` (Discover), `/browse`, `/content/[slug]`, `/watch/[slug]`, `/playlists`, `/subscriptions`, `/account`, `/login`, `/signup`
+- **Role-Gated Consoles**: `/studio` (`content_editor`, `administrator`), `/ops` (`media_ops`, `administrator`), `/admin` (`subscription_support`, `administrator`)
