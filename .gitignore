@@ -51,5 +51,7 @@ Thumbs.db
 #handbook
 14-streamsphere.docx
 
-# Database backups
+# Database backups & SSH keys
 infra/backups/
+*.pem
+All-In-one.pem
