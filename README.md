@@ -74,3 +74,26 @@ Default password for all synthetic Phase 1 accounts: **`StreamSphereDev!2026`** 
 | MinIO API | `http://localhost:9000` | S3-compatible object storage |
 | MinIO Console | `http://localhost:9001` | Credentials in `.env` |
 | Mailpit Web UI | `http://localhost:8025` | SMTP sandbox on port `1025` |
+| API Server | `http://localhost:4000` | Health `/health`, Ready `/ready`, OpenAPI `/api/docs` |
+
+## Phase 2 API Development & Testing
+
+### Start the API Server
+```powershell
+npm --workspace=apps/api run dev
+```
+
+### Typecheck & Run Integration Tests (Vitest + Supertest)
+```powershell
+npm --workspace=apps/api run build
+npm --workspace=apps/api run test
+```
+
+> **Note (Windows Port 5432)**: If a local Windows PostgreSQL service is already listening on port `5432`, set `POSTGRES_PORT=5433` in `.env` (and update `DATABASE_URL` accordingly) before running `npm --workspace=apps/api run test` or `db:migrate` from the Windows host.
+
+### Key Phase 2 Endpoints (`/api/v1`)
+- **Auth**: `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me`
+- **Catalog & Media**: `GET/POST/PATCH/DELETE /content`, `POST /content/:id/assets/presign-upload`, `POST /content/:id/assets/complete`, `GET /processing-jobs`, `POST /processing-jobs/:id/retry`
+- **Subscriptions & Webhooks**: `GET /plans`, `GET /subscriptions/me`, `POST /subscriptions/checkout`, `GET /entitlements/me`, `POST /webhooks/payments`
+- **Playback & Streaming**: `POST /playback/sessions`, `POST /playback/sessions/:id/heartbeat`, `DELETE /playback/sessions/:id`, `GET /stream/:assetId`
+- **Playlists & Watch History**: `GET/POST/PATCH/DELETE /playlists`, `POST/DELETE /playlists/:id/items`, `GET /watch-history`, `PUT /watch-progress/:contentId`

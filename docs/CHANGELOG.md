@@ -2,6 +2,17 @@
 
 All notable changes to StreamSphere will be documented in this file.
 
+## [0.2.0] - 2026-12-29 (Phase 2: Core Backend APIs, Security & Playback Engine)
+
+### Added
+- Express API modular architecture (`src/config`, `src/middleware`, `src/modules/*`, `src/integrations/*`).
+- Cross-cutting middleware: `x-request-id` correlation, structured `pino` JSON logging with redaction, `zod` validation, centralized `{ error: { code, message, requestId, details? } }` handler, `/health`, `/ready`, graceful shutdown, and OpenAPI 3.1 spec at `/api/docs` & `docs/openapi.yaml`.
+- Authentication & RBAC (`/api/v1/auth/*`): `viewer` registration, bcrypt hashing, JWT access tokens, rotating refresh tokens with reuse detection (`refresh_tokens` table in `003_phase2_auth_and_webhooks.sql`), and 5-role server-side RBAC.
+- Core domain APIs (`/api/v1/...`): catalog (`GET/POST/PATCH/DELETE /content`), MinIO/S3 presigned uploads & idempotent `processing_jobs` enqueue, `media_ops` job listing & retry, plans/subscriptions/entitlements & admin support endpoints, playlists & watch history/progress.
+- External sandbox integrations: MinIO S3 presigner, Mailpit SMTP `nodemailer` adapter with fallback logging, HMAC-SHA256 signed playback URLs, and HMAC-verified/deduplicated payment webhook (`POST /api/v1/webhooks/payments`).
+- Transactional Playback Session & Concurrent Device Engine (`/api/v1/playback/sessions`, heartbeat, revoke, and `GET /api/v1/stream/:assetId`) with advisory locking and live subscription re-validation.
+- Vitest + Supertest integration test suite (`apps/api/tests/api.test.ts`).
+
 ## [0.1.0] - 2026-12-29 (Phase 1: Foundation, Infra & PostgreSQL Schema)
 
 ### Added

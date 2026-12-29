@@ -1,20 +1,33 @@
-import express from 'express';
-import cors from 'cors';
+import { createApp } from './app';
+import { closeDatabase } from './config/db';
+import { env } from './config/env';
+import { logger } from './config/logger';
+import { closeRedis } from './config/redis';
 
-const app = express();
-const port = Number(process.env.API_PORT || 4000);
+const app = createApp();
 
-app.use(cors());
-app.use(express.json());
-
-app.get('/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'streamsphere-api', version: '0.1.0' });
+const server = app.listen(env.API_PORT, () => {
+  logger.info({ port: env.API_PORT }, 'StreamSphere API listening');
 });
 
-if (require.main === module) {
-  app.listen(port, () => {
-    console.log(`StreamSphere API listening on port ${port}`);
+async function shutdown(signal: string) {
+  logger.info({ signal }, 'Graceful shutdown initiated');
+  server.close(async () => {
+    try {
+      await Promise.all([closeDatabase(), closeRedis()]);
+      logger.info('Database and Redis connections closed');
+      process.exit(0);
+    } catch (err) {
+      logger.error({ err }, 'Error during graceful shutdown');
+      process.exit(1);
+    }
   });
+
+  setTimeout(() => {
+    logger.error('Forced shutdown after timeout');
+    process.exit(1);
+  }, 10_000).unref();
 }
 
-export default app;
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
+process.on('SIGINT', () => void shutdown('SIGINT'));
