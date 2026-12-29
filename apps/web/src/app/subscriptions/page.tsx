@@ -35,7 +35,7 @@ export default function SubscriptionsPage() {
         body: JSON.stringify({ planCode }),
       }),
     onSuccess: () => {
-      setMessage('Subscription activated via sandbox checkout.');
+      setMessage('Your subscription is now active.');
       void queryClient.invalidateQueries({ queryKey: ['my-subscription'] });
     },
     onError: (err) => {

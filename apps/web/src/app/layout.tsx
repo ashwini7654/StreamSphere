@@ -8,6 +8,10 @@ import { QueryProvider } from '@/lib/query-provider';
 export const metadata = {
   title: 'StreamSphere — Video Content & Subscription Platform',
   description: 'Discover, stream, and manage video content on StreamSphere.',
+  icons: {
+    icon: '/logo.jpg',
+    apple: '/logo.jpg',
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

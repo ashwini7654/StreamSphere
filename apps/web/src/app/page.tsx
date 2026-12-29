@@ -77,11 +77,11 @@ export default function HomePage() {
             <h2 className="text-xl font-bold text-white">
               {user ? 'Recommended for You' : 'Trending Now'}
             </h2>
-            {recsQuery.data && (
-              <p className="text-xs text-zinc-400">
-                Strategy: {recsQuery.data.strategy.replace(/_/g, ' ')}
-              </p>
-            )}
+            <p className="text-xs text-zinc-400">
+              {user
+                ? 'Picked based on your viewing history and saved playlists'
+                : 'Most watched originals and series across StreamSphere'}
+            </p>
           </div>
         </div>
 
@@ -89,7 +89,7 @@ export default function HomePage() {
           <CatalogSkeletonGrid count={3} />
         ) : recsQuery.isError ? (
           <p className="text-xs text-zinc-500">
-            Recommendations service unavailable — showing published catalog below.
+            Explore our latest published releases below.
           </p>
         ) : recsQuery.data && recsQuery.data.items.length > 0 ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -97,13 +97,17 @@ export default function HomePage() {
               <Link
                 key={rec.content_id}
                 href={`/content/${rec.slug}`}
-                className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 transition hover:border-indigo-500/50"
+                className="group rounded-xl border border-zinc-800/80 bg-zinc-900/60 p-4 transition-all hover:border-indigo-500/60 hover:bg-zinc-900"
               >
                 <div className="flex items-center justify-between text-xs text-indigo-300">
-                  <span className="uppercase">{rec.category_slug}</span>
-                  <span>Score {rec.score.toFixed(2)}</span>
+                  <span className="uppercase tracking-wider">{rec.category_slug}</span>
+                  <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[11px] font-medium text-indigo-300">
+                    Top Pick
+                  </span>
                 </div>
-                <h3 className="mt-2 font-semibold text-white">{rec.title}</h3>
+                <h3 className="mt-2 font-semibold text-white group-hover:text-indigo-300">
+                  {rec.title}
+                </h3>
                 <p className="mt-1 text-xs text-zinc-400">{rec.reason}</p>
               </Link>
             ))}

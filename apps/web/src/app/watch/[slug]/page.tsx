@@ -99,7 +99,9 @@ export default function WatchPage() {
           <ArrowLeft className="h-4 w-4" />
           Back to {content?.title || slug}
         </Link>
-        <span className="text-xs text-zinc-500">Session {session.sessionId.slice(0, 8)}</span>
+        <span className="rounded-full border border-zinc-800 bg-zinc-900 px-2.5 py-0.5 text-xs font-medium text-indigo-300">
+          HD Adaptive Stream
+        </span>
       </div>
 
       {midSessionError ? (
@@ -114,11 +116,11 @@ export default function WatchPage() {
             className="inline-flex items-center gap-2 rounded-lg bg-zinc-800 px-4 py-2 text-sm text-white hover:bg-zinc-700"
           >
             <RefreshCw className="h-4 w-4" />
-            Re-authorize Playback
+            Resume Playback
           </Link>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-zinc-800 bg-black">
+        <div className="overflow-hidden rounded-2xl border border-zinc-800 bg-black shadow-2xl">
           <video
             ref={videoRef}
             controls
@@ -132,12 +134,9 @@ export default function WatchPage() {
         </div>
       )}
 
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 text-xs text-zinc-400">
-        Signed Stream URL active until{' '}
-        <span className="text-zinc-200">
-          {new Date(session.urlExpiresAt).toLocaleTimeString()}
-        </span>
-        . Heartbeats automatically sync your watch progress.
+      <div className="flex items-center justify-between rounded-xl border border-zinc-800/80 bg-zinc-900/40 px-4 py-3 text-xs text-zinc-400">
+        <span>{content?.title || slug}</span>
+        <span>Watch progress saved automatically</span>
       </div>
     </div>
   );

@@ -194,8 +194,8 @@ export default function StudioPage() {
 
       setStatusMsg(
         minioUploaded
-          ? 'Upload to MinIO complete and transcoding job queued!'
-          : 'Asset metadata recorded & transcoding job queued (MinIO direct PUT skipped due to CORS/network).'
+          ? 'Video uploaded and queued for transcoding.'
+          : 'Video metadata saved and queued for processing.'
       );
       setUploadFile(null);
       void queryClient.invalidateQueries({ queryKey: ['studio-assets', selectedContentId] });
@@ -383,7 +383,7 @@ export default function StudioPage() {
               className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-40"
             >
               <UploadCloud className="h-4 w-4" />
-              Presign, Upload & Enqueue Transcode
+              Upload & Process Video
             </button>
           </form>
 

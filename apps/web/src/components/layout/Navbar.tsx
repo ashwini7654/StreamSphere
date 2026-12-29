@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Film, LogOut, Search, Shield, User as UserIcon } from 'lucide-react';
+import { LogOut, Search, Shield, User as UserIcon } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 
 export function Navbar() {
@@ -30,9 +30,13 @@ export function Navbar() {
         <div className="flex items-center gap-6">
           <Link
             href="/"
-            className="flex items-center gap-2 text-lg font-bold tracking-tight text-white"
+            className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-white"
           >
-            <Film className="h-6 w-6 text-indigo-400" />
+            <img
+              src="/logo.jpg"
+              alt="StreamSphere Logo"
+              className="h-8 w-8 rounded-lg object-cover ring-1 ring-indigo-500/40"
+            />
             <span>StreamSphere</span>
           </Link>
 
