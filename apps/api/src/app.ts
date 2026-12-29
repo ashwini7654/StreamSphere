@@ -2,7 +2,7 @@ import cors from 'cors';
 import express, { Request } from 'express';
 import helmet from 'helmet';
 import swaggerUi from 'swagger-ui-express';
-import { checkDatabaseHealth } from './config/db';
+import { checkDatabaseHealth, query } from './config/db';
 import { openApiSpec } from './config/openapi';
 import { checkRedisHealth } from './config/redis';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
@@ -23,8 +23,13 @@ import webhookRoutes from './modules/webhooks/routes';
 
 export function createApp() {
   const app = express();
+  let totalHttpRequests = 0;
 
   app.use(requestIdMiddleware);
+  app.use((_req, _res, next) => {
+    totalHttpRequests += 1;
+    next();
+  });
   app.use(httpLoggerMiddleware);
   app.use(helmet());
   app.use(cors());
@@ -59,6 +64,39 @@ export function createApp() {
         redis: redisOk ? 'up' : 'down',
       },
     });
+  });
+
+  app.get('/metrics', async (_req, res) => {
+    let activeSessions = 0;
+    let jobRows: Array<{ status: string; cnt: number }> = [];
+    try {
+      const sRes = await query<{ cnt: number }>(
+        "SELECT COUNT(*)::int AS cnt FROM playback_sessions WHERE status = 'active' AND expires_at > NOW()"
+      );
+      activeSessions = sRes.rows[0]?.cnt ?? 0;
+      const jRes = await query<{ status: string; cnt: number }>(
+        'SELECT status, COUNT(*)::int AS cnt FROM processing_jobs GROUP BY status'
+      );
+      jobRows = jRes.rows;
+    } catch {
+      // Return zeroed metrics if DB is temporarily unreachable
+    }
+
+    const lines = [
+      '# HELP streamsphere_api_http_requests_total Total HTTP requests handled',
+      '# TYPE streamsphere_api_http_requests_total counter',
+      `streamsphere_api_http_requests_total ${totalHttpRequests}`,
+      '# HELP streamsphere_playback_sessions_active Active non-expired playback sessions',
+      '# TYPE streamsphere_playback_sessions_active gauge',
+      `streamsphere_playback_sessions_active ${activeSessions}`,
+      '# HELP streamsphere_processing_jobs_total Processing jobs by status',
+      '# TYPE streamsphere_processing_jobs_total gauge',
+      ...jobRows.map(
+        (r) => `streamsphere_processing_jobs_total{status="${r.status}"} ${r.cnt}`
+      ),
+    ];
+    res.setHeader('Content-Type', 'text/plain; version=0.0.4; charset=utf-8');
+    res.status(200).send(lines.join('\n') + '\n');
   });
 
   // OpenAPI Docs

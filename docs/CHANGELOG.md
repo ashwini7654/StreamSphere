@@ -2,6 +2,15 @@
 
 All notable changes to StreamSphere will be documented in this file.
 
+## [1.0.0] - 2026-12-29 (Phase 6: Production Deployment, Observability, Backups & Incident Runbooks)
+
+### Added
+- Production-like Docker Compose stack (`infra/docker-compose.prod.yml`) with Nginx reverse proxy (`infra/nginx/nginx.conf`), internal-only `postgres` & `redis` network isolation, CPU/memory limits on `media-python` and `media-worker`, and `.env.prod.example`.
+- Prometheus observability (`infra/prometheus/prometheus.yml`) and `GET /metrics` endpoints on both Express API (`:4000`) and FastAPI (`:8000`).
+- PostgreSQL backup & restore automation (`infra/scripts/backup-db.{ps1,sh}`, `restore-db.{ps1,sh}`) and `docs/DEPLOYMENT.md`.
+- Incident response runbooks & postmortem template (`docs/INCIDENT_RUNBOOK.md`) covering dead-letter queues, expired-link replay attempts, entitlement mismatches, high latency, and MinIO outages.
+- Mermaid System Architecture, ER, and Playback Sequence diagrams in `docs/ARCHITECTURE.md` and finalized `v1.0.0` submission README.
+
 ## [0.5.0] - 2026-12-29 (Phase 5: Comprehensive Testing, CI/CD & Finalized Docs)
 
 ### Added

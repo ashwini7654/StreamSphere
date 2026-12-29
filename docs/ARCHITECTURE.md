@@ -1,17 +1,81 @@
 # StreamSphere Architecture
 
-## Overview
+## 1. System Architecture
 
-StreamSphere is a video content, playback entitlement, and subscription management platform structured as a monorepo with three primary services and a shared package:
+```mermaid
+flowchart LR
+    Browser["Browser (Next.js Client)"] --> Proxy["Nginx Reverse Proxy (:80/:443)"]
+    Proxy -->|"/"| Web["Next.js 15 App Router (:3000)"]
+    Proxy -->|"/api/*"| API["Express TypeScript API (:4000)"]
+    Proxy -->|"/media-api/*"| MediaPy["FastAPI Media & Analytics (:8000)"]
 
-1. **`apps/web` (Next.js App Router + TypeScript)**: Viewer catalog, playback experience, subscription management, and operator consoles.
-2. **`apps/api` (Node.js + Express + TypeScript)**: Core REST API for authentication, RBAC, catalog management, subscriptions, entitlement evaluation, playback session leasing/heartbeats, and audit logging.
-3. **`apps/media-python` (Python 3 + FastAPI)**: Media ingestion, transcoding orchestration (`480p`, `720p`, `1080p`), thumbnail extraction, and idempotent job processing.
-4. **`packages/shared`**: Shared domain constants, role definitions, and TypeScript contracts.
+    API --> Postgres[("PostgreSQL 16 (internal)")]
+    API --> Redis[("Redis 7 (internal)")]
+    API --> MinIO[("MinIO S3 Storage (:9000)")]
+    API --> Mailpit["Mailpit SMTP (:1025)"]
 
-## Data & Infrastructure Layer (Phase 1)
+    MediaPy --> Postgres
+    MediaPy --> Redis
+    Worker["Python Media Worker"] --> Redis
+    Worker --> Postgres
+    Worker --> MinIO
 
-- **PostgreSQL 16**: Source of truth for identity, RBAC (`roles`, `users`, `devices`), catalog (`categories`, `content_items`, `media_assets`, `renditions`, `thumbnails`), async media pipeline (`processing_jobs` with `idempotency_key`), billing/entitlements (`plans`, `subscriptions`, `entitlements`), playback (`playback_sessions`, `watch_progress`, `playlists`, `playlist_items`), and immutable `audit_logs` (enforced via database trigger).
-- **Redis 7**: Low-latency cache, active stream concurrency tracking, and rate-limiting state.
-- **MinIO**: S3-compatible local object storage for raw uploads, HLS/DASH manifests, renditions, and thumbnails.
-- **Mailpit**: Local SMTP sink and web UI for transactional email testing.
+    Prometheus["Prometheus (:9090)"] -->|"/metrics"| API
+    Prometheus -->|"/metrics"| MediaPy
+```
+
+## 2. Database Entity-Relationship Diagram
+
+```mermaid
+erDiagram
+    roles ||--o{ users : "assigned_to"
+    users ||--o{ devices : "owns"
+    users ||--o{ refresh_tokens : "holds"
+    users ||--o{ subscriptions : "subscribes"
+    plans ||--o{ subscriptions : "defines"
+    users ||--o{ entitlements : "granted"
+    categories ||--o{ content_items : "categorizes"
+    users ||--o{ content_items : "creates"
+    content_items ||--o{ media_assets : "has"
+    media_assets ||--o{ renditions : "transcoded_to"
+    content_items ||--o{ thumbnails : "has"
+    media_assets ||--o{ processing_jobs : "queued_in"
+    users ||--o{ playback_sessions : "starts"
+    media_assets ||--o{ playback_sessions : "streamed_via"
+    devices ||--o{ playback_sessions : "bound_to"
+    users ||--o{ watch_progress : "tracks"
+    content_items ||--o{ watch_progress : "tracked_for"
+    users ||--o{ playlists : "owns"
+    playlists ||--o{ playlist_items : "contains"
+    content_items ||--o{ playlist_items : "listed_in"
+    users ||--o{ audit_logs : "actor"
+```
+
+## 3. Playback Authorization & Heartbeat Sequence
+
+```mermaid
+sequenceDiagram
+    participant Client as Next.js Player
+    participant API as Express API
+    participant DB as PostgreSQL (with Advisory Lock)
+    participant Stream as /api/v1/stream/:assetId
+
+    Client->>API: POST /api/v1/playback/sessions {assetId, deviceFingerprint}
+    API->>DB: BEGIN + pg_advisory_xact_lock(hashtext(userId))
+    API->>DB: SELECT active subscription FOR UPDATE / entitlement
+    alt No active subscription or entitlement
+        API-->>Client: 403 ENTITLEMENT_REQUIRED
+    else Active streams >= max_concurrent_streams
+        API-->>Client: 409 MAX_CONCURRENT_STREAMS_REACHED
+    else Authorized
+        API->>DB: Upsert device + INSERT playback_sessions + COMMIT
+        API-->>Client: 201 {sessionId, playbackUrl (HMAC-SHA256, short exp)}
+        Client->>Stream: GET /api/v1/stream/:assetId?token=...
+        Stream->>DB: Verify HMAC + session active + LIVE subscription
+        Stream-->>Client: 200 HLS Master Manifest (#EXTM3U)
+        loop Every 15s
+            Client->>API: POST /api/v1/playback/sessions/:id/heartbeat
+            API->>DB: Re-verify live subscription + update last_heartbeat_at & watch_progress
+        end
+    end
+```

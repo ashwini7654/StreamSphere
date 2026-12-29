@@ -4,9 +4,9 @@ import time
 import uuid
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from app.config import get_settings
-from app.db import check_db_health, close_pool, get_pool
+from app.db import check_db_health, close_pool, get_conn, get_pool
 from app.redis_client import check_redis_health, close_redis
 from app.routers import analytics, processing, recommendations
 
@@ -44,8 +44,13 @@ app.add_middleware(
 )
 
 
+_total_requests = 0
+
+
 @app.middleware("http")
 async def request_id_and_logging_middleware(request: Request, call_next):
+    global _total_requests
+    _total_requests += 1
     request_id = request.headers.get("x-request-id") or str(uuid.uuid4())
     request.state.request_id = request_id
     start = time.perf_counter()
@@ -103,6 +108,31 @@ def readiness_check() -> JSONResponse:
             },
         },
     )
+
+
+@app.get("/metrics", response_class=PlainTextResponse)
+def prometheus_metrics() -> str:
+    job_lines: list[str] = []
+    try:
+        with get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT status, COUNT(*)::int AS cnt FROM processing_jobs GROUP BY status")
+                for row in cur.fetchall():
+                    job_lines.append(
+                        f'streamsphere_media_jobs_total{{status="{row["status"]}"}} {row["cnt"]}'
+                    )
+    except Exception:
+        pass
+
+    lines = [
+        "# HELP streamsphere_media_http_requests_total Total HTTP requests handled",
+        "# TYPE streamsphere_media_http_requests_total counter",
+        f"streamsphere_media_http_requests_total {_total_requests}",
+        "# HELP streamsphere_media_jobs_total Processing jobs by status",
+        "# TYPE streamsphere_media_jobs_total gauge",
+        *job_lines,
+    ]
+    return "\n".join(lines) + "\n"
 
 
 app.include_router(processing.router)

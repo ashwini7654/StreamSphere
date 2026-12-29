@@ -156,3 +156,23 @@ npm --workspace=apps/web run test:e2e
 ### CI/CD Workflows
 - `.github/workflows/ci.yml`: Runs `api`, `media-python`, `web`, and `docker-and-security` jobs on `main` pushes and PRs.
 - `.github/workflows/cd-staging.yml`: Manual (`workflow_dispatch`) and `main`-gated staging deployment pipeline.
+
+## Phase 6 Production Deployment, Observability & Runbooks (`v1.0.0`)
+
+- **Production Compose & Nginx**: `infra/docker-compose.prod.yml`, `infra/nginx/nginx.conf`, `.env.prod.example` (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
+- **Observability**: Prometheus (`infra/prometheus/prometheus.yml`) scraping `/metrics` on `api` and `media-python`.
+- **Backups**: `infra/scripts/backup-db.ps1` / `backup-db.sh` and `restore-db.ps1` / `restore-db.sh`.
+- **Incident Runbooks & Diagrams**: [docs/INCIDENT_RUNBOOK.md](docs/INCIDENT_RUNBOOK.md) and Mermaid diagrams in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Known Limitations & Sandbox Mocks
+- **FFmpeg Fallback**: When `ffmpeg`/`ffprobe` binaries are absent, `apps/media-python` uses a deterministic mock transcoder (`transcode_mode: "deterministic_mock"`) for fast, reproducible local/CI execution.
+- **Sandbox Integrations**: Object storage uses local MinIO (`pgsty/minio:latest`), transactional emails use Mailpit SMTP, and payment checkout/webhooks use an HMAC-verified local sandbox.
+
+## Submission Checklist
+- [x] Monorepo structure (`apps/web`, `apps/api`, `apps/media-python`, `packages/shared`, `infra`, `docs`)
+- [x] PostgreSQL schema, migrations (`001`–`003`), immutable `audit_logs` trigger, and idempotent seed
+- [x] Express API with JWT rotation, 5-role RBAC, advisory-locked playback concurrency, and HMAC signed URLs
+- [x] FastAPI media pipeline, Redis worker, personalized + cold-start recommendations, and analytics
+- [x] Next.js 15 App Router viewer experience and role-gated `/studio`, `/ops`, `/admin` consoles
+- [x] Automated tests (`apps/api` Vitest, `apps/media-python` pytest, `apps/web` Vitest/RTL, Playwright E2E)
+- [x] GitHub Actions CI/CD, OpenAPI 3.1 + Postman collection, Prometheus metrics, backup/restore scripts, and incident runbooks
