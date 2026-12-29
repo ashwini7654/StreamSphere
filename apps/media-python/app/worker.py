@@ -3,6 +3,7 @@ import logging
 import signal
 import sys
 from uuid import UUID
+import redis as redis_lib
 from app.config import get_settings
 from app.db import close_pool
 from app.redis_client import close_redis, get_redis
@@ -46,7 +47,10 @@ def run_worker() -> None:
 
     try:
         while _running:
-            item = r.blpop(settings.media_queue_key, timeout=2)
+            try:
+                item = r.blpop(settings.media_queue_key, timeout=1)
+            except redis_lib.exceptions.TimeoutError:
+                continue
             if item is None:
                 continue
             _, raw_message = item
