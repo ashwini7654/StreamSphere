@@ -2,8 +2,19 @@ import { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
 import { env } from './env';
 import { logger } from './logger';
 
+const useSsl =
+  env.DATABASE_URL.includes('rds.amazonaws.com') ||
+  env.DATABASE_URL.includes('sslmode=require');
+
+const pgConnectionString = useSsl
+  ? env.DATABASE_URL.replace(/([?&])sslmode=[^&]*(&?)/, (_m, p1, p2) =>
+      p1 === '?' && p2 ? '?' : p1 === '&' && p2 ? '&' : ''
+    )
+  : env.DATABASE_URL;
+
 export const pool = new Pool({
-  connectionString: env.DATABASE_URL,
+  connectionString: pgConnectionString,
+  ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
   max: 20,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 5_000,

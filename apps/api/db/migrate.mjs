@@ -15,8 +15,21 @@ const DATABASE_URL =
 
 const MIGRATIONS_DIR = path.join(__dirname, 'migrations');
 
+const useSsl =
+  DATABASE_URL.includes('rds.amazonaws.com') ||
+  DATABASE_URL.includes('sslmode=require');
+
+const pgConnectionString = useSsl
+  ? DATABASE_URL.replace(/([?&])sslmode=[^&]*(&?)/, (_m, p1, p2) =>
+      p1 === '?' && p2 ? '?' : p1 === '&' && p2 ? '&' : ''
+    )
+  : DATABASE_URL;
+
 async function main() {
-  const pool = new pg.Pool({ connectionString: DATABASE_URL });
+  const pool = new pg.Pool({
+    connectionString: pgConnectionString,
+    ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
+  });
   const client = await pool.connect();
 
   try {
