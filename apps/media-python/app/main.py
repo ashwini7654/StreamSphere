@@ -1,9 +1,110 @@
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
+import logging
+import time
+import uuid
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from app.config import get_settings
+from app.db import check_db_health, close_pool, get_pool
+from app.redis_client import check_redis_health, close_redis
+from app.routers import analytics, processing, recommendations
 
-app = FastAPI(title="StreamSphere Media Service", version="0.1.0")
+settings = get_settings()
+logging.basicConfig(
+    level=getattr(logging, settings.log_level.upper(), logging.INFO),
+    format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
+)
+logger = logging.getLogger("streamsphere.media")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    try:
+        get_pool()
+    except Exception as exc:
+        logger.warning("Database pool init deferred: %s", exc)
+    yield
+    close_redis()
+    close_pool()
+
+
+app = FastAPI(
+    title="StreamSphere Media & Analytics Service",
+    version="0.3.0",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.middleware("http")
+async def request_id_and_logging_middleware(request: Request, call_next):
+    request_id = request.headers.get("x-request-id") or str(uuid.uuid4())
+    request.state.request_id = request_id
+    start = time.perf_counter()
+    response = await call_next(request)
+    duration_ms = round((time.perf_counter() - start) * 1000, 2)
+    response.headers["x-request-id"] = request_id
+    logger.info(
+        "%s %s status=%s duration_ms=%s request_id=%s",
+        request.method,
+        request.url.path,
+        response.status_code,
+        duration_ms,
+        request_id,
+    )
+    return response
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    request_id = getattr(request.state, "request_id", str(uuid.uuid4()))
+    logger.exception("Unhandled error request_id=%s: %s", request_id, exc)
+    return JSONResponse(
+        status_code=500,
+        content={
+            "error": {
+                "code": "INTERNAL_SERVER_ERROR",
+                "message": "An unexpected error occurred",
+                "requestId": request_id,
+            }
+        },
+    )
 
 
 @app.get("/health")
 def health_check() -> dict[str, str]:
-    """Basic liveness endpoint for the Python media processing service."""
-    return {"status": "ok", "service": "streamsphere-media-python", "version": "0.1.0"}
+    return {
+        "status": "ok",
+        "service": "streamsphere-media-python",
+        "version": "0.3.0",
+    }
+
+
+@app.get("/ready")
+def readiness_check() -> JSONResponse:
+    db_ok = check_db_health()
+    redis_ok = check_redis_health()
+    ready = db_ok and redis_ok
+    return JSONResponse(
+        status_code=200 if ready else 503,
+        content={
+            "status": "ready" if ready else "degraded",
+            "checks": {
+                "postgres": "up" if db_ok else "down",
+                "redis": "up" if redis_ok else "down",
+            },
+        },
+    )
+
+
+app.include_router(processing.router)
+app.include_router(recommendations.router)
+app.include_router(analytics.router)

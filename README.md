@@ -97,3 +97,32 @@ npm --workspace=apps/api run test
 - **Subscriptions & Webhooks**: `GET /plans`, `GET /subscriptions/me`, `POST /subscriptions/checkout`, `GET /entitlements/me`, `POST /webhooks/payments`
 - **Playback & Streaming**: `POST /playback/sessions`, `POST /playback/sessions/:id/heartbeat`, `DELETE /playback/sessions/:id`, `GET /stream/:assetId`
 - **Playlists & Watch History**: `GET/POST/PATCH/DELETE /playlists`, `POST/DELETE /playlists/:id/items`, `GET /watch-history`, `PUT /watch-progress/:contentId`
+
+## Phase 3 Python Media & Analytics Service (`apps/media-python`)
+
+### Setup & Run FastAPI Server
+```powershell
+python -m venv apps/media-python/.venv
+apps/media-python/.venv/Scripts/pip.exe install -r apps/media-python/requirements.txt
+$env:PYTHONPATH="apps/media-python"
+apps/media-python/.venv/Scripts/uvicorn.exe app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+### Run Background Media Queue Worker
+```powershell
+$env:PYTHONPATH="apps/media-python"
+apps/media-python/.venv/Scripts/python.exe -m app.worker
+```
+
+### Run Tests (`pytest`) & Processing Benchmark
+```powershell
+$env:PYTHONPATH="apps/media-python"
+apps/media-python/.venv/Scripts/python.exe -m pytest apps/media-python/tests -v
+apps/media-python/.venv/Scripts/python.exe apps/media-python/benchmarks/benchmark_processing.py
+```
+
+### Key Phase 3 Endpoints
+- **Health**: `GET /health`, `GET /ready`
+- **Media Processing**: `POST /api/v1/processing/validate`, `POST /api/v1/processing/jobs`, `GET /api/v1/processing/jobs/{job_id}`, `POST /api/v1/processing/jobs/{job_id}/retry`
+- **Recommendations**: `GET /api/v1/recommendations/{user_id}`
+- **Analytics**: `GET /api/v1/analytics/overview`, `GET /api/v1/analytics/content/{content_id}`

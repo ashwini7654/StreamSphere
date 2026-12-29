@@ -2,6 +2,16 @@
 
 All notable changes to StreamSphere will be documented in this file.
 
+## [0.3.0] - 2026-12-29 (Phase 3: Python Media Processing, Recommendations & Analytics)
+
+### Added
+- Modular FastAPI service (`apps/media-python/app/`) with `config.py`, `db.py` (`psycopg_pool`), `redis_client.py`, lifespan hooks, CORS, `x-request-id` middleware, `/health`, and `/ready`.
+- Media validation (`video/mp4`, `video/webm`, `video/quicktime`, file size bounds, container magic-byte checks) and transcoding/thumbnailing service with `ffprobe`/`ffmpeg` support and deterministic mock fallback.
+- Idempotent processing job orchestration (`POST /api/v1/processing/jobs`, `GET /api/v1/processing/jobs/{job_id}`, `POST /api/v1/processing/jobs/{job_id}/retry`) with `attempt_count`, `dead_letter` transition, and Redis queue worker (`app/worker.py`).
+- Recommendations engine (`GET /api/v1/recommendations/{user_id}`) with category affinity, completion weighting, freshness boost, and `cold_start_trending` fallback.
+- Viewing analytics endpoints (`GET /api/v1/analytics/overview`, `GET /api/v1/analytics/content/{content_id}`).
+- `pytest` + `HTTPX` integration tests (`apps/media-python/tests/test_api.py`) and processing benchmark (`apps/media-python/benchmarks/benchmark_processing.py`, documented in `docs/phase3-processing-benchmark.md`).
+
 ## [0.2.0] - 2026-12-29 (Phase 2: Core Backend APIs, Security & Playback Engine)
 
 ### Added
