@@ -106,16 +106,68 @@ export async function grantEntitlement(input: {
 export async function updateSubscriptionStatus(
   id: string,
   status: string,
-  currentPeriodEnd?: string
+  currentPeriodEnd?: string,
+  planId?: string
 ) {
   const { rows } = await query(
     `UPDATE subscriptions
      SET status = $2,
+         plan_id = COALESCE($4::uuid, plan_id),
          current_period_end = COALESCE($3::timestamptz, current_period_end),
          updated_at = NOW()
      WHERE id = $1
      RETURNING *`,
-    [id, status, currentPeriodEnd ?? null]
+    [id, status, currentPeriodEnd ?? null, planId ?? null]
   );
   return rows[0] ?? null;
+}
+
+export async function listAdminUsers(search?: string, page = 1, limit = 20) {
+  const params: unknown[] = [];
+  let where = '';
+  if (search && search.trim()) {
+    params.push(`%${search.trim()}%`);
+    where = 'WHERE u.email ILIKE $1';
+  }
+  const offset = (page - 1) * limit;
+  params.push(limit, offset);
+
+  const { rows } = await query(
+    `SELECT u.id, u.email, u.status, u.created_at, r.name AS role,
+            sub.id AS subscription_id, sub.status AS subscription_status,
+            sub.current_period_end, p.code AS plan_code, p.name AS plan_name
+     FROM users u
+     JOIN roles r ON r.id = u.role_id
+     LEFT JOIN LATERAL (
+       SELECT s.id, s.status, s.current_period_end, s.plan_id
+       FROM subscriptions s
+       WHERE s.user_id = u.id
+       ORDER BY s.created_at DESC
+       LIMIT 1
+     ) sub ON TRUE
+     LEFT JOIN plans p ON p.id = sub.plan_id
+     ${where}
+     ORDER BY u.created_at DESC
+     LIMIT $${params.length - 1} OFFSET $${params.length}`,
+    params
+  );
+  return rows;
+}
+
+export async function deleteEntitlement(id: string): Promise<boolean> {
+  const { rowCount } = await query('DELETE FROM entitlements WHERE id = $1', [id]);
+  return (rowCount ?? 0) > 0;
+}
+
+export async function listRecentAuditLogs(limit = 30) {
+  const { rows } = await query(
+    `SELECT a.id, a.actor_id, u.email AS actor_email, a.action, a.entity_type,
+            a.entity_id, a.metadata_json, a.request_id, a.created_at
+     FROM audit_logs a
+     LEFT JOIN users u ON u.id = a.actor_id
+     ORDER BY a.created_at DESC
+     LIMIT $1`,
+    [limit]
+  );
+  return rows;
 }

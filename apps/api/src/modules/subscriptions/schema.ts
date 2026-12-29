@@ -15,5 +15,12 @@ export const adminGrantEntitlementSchema = z.object({
 
 export const adminUpdateSubscriptionSchema = z.object({
   status: z.enum(['active', 'expired', 'canceled', 'past_due']),
+  planCode: z.string().min(1).optional(),
   currentPeriodEnd: z.string().datetime().optional(),
+});
+
+export const adminListUsersQuerySchema = z.object({
+  search: z.string().max(100).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
 });

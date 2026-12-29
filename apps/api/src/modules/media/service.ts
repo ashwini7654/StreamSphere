@@ -4,8 +4,8 @@ import { writeAuditLog } from '../../utils/audit';
 import { Errors } from '../../utils/errors';
 import * as repo from './repository';
 
-export async function listJobs(status?: string, limit = 50) {
-  return repo.listProcessingJobs(status, limit);
+export async function listJobs(status?: string, page = 1, limit = 50) {
+  return repo.listProcessingJobs(status, page, limit);
 }
 
 export async function retryJob(id: string, actorId: string, requestId: string) {
@@ -23,6 +23,9 @@ export async function retryJob(id: string, actorId: string, requestId: string) {
   }
 
   try {
+    if (redis.status === 'wait') {
+      await redis.connect();
+    }
     if (redis.status === 'ready') {
       await redis.rpush('streamsphere:media:jobs', JSON.stringify(updated));
     }

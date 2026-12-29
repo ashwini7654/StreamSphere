@@ -4,6 +4,7 @@ import { validate } from '../../middleware/validate';
 import * as controller from './controller';
 import {
   adminGrantEntitlementSchema,
+  adminListUsersQuerySchema,
   adminUpdateSubscriptionSchema,
   checkoutSchema,
 } from './schema';
@@ -28,14 +29,22 @@ adminSubscriptionsRouter.use(
   authenticate,
   requireRole('subscription_support', 'administrator')
 );
+adminSubscriptionsRouter.get(
+  '/users',
+  validate({ query: adminListUsersQuerySchema }),
+  controller.adminListUsers
+);
 adminSubscriptionsRouter.get('/users/:userId/subscriptions', controller.adminGetUserSubscriptions);
+adminSubscriptionsRouter.get('/users/:userId/entitlements', controller.adminGetUserEntitlements);
 adminSubscriptionsRouter.post(
   '/users/:userId/entitlements',
   validate({ body: adminGrantEntitlementSchema }),
   controller.adminGrantEntitlement
 );
+adminSubscriptionsRouter.delete('/entitlements/:id', controller.adminRevokeEntitlement);
 adminSubscriptionsRouter.patch(
   '/subscriptions/:id',
   validate({ body: adminUpdateSubscriptionSchema }),
   controller.adminUpdateSubscription
 );
+adminSubscriptionsRouter.get('/audit-logs', controller.adminListAuditLogs);

@@ -9,6 +9,43 @@ export interface ContentFilter {
   search?: string;
 }
 
+export async function listCategories() {
+  const { rows } = await query(
+    'SELECT id, name, slug, created_at FROM categories ORDER BY name ASC'
+  );
+  return rows;
+}
+
+export async function listContentAssets(contentId: string) {
+  const { rows } = await query(
+    `SELECT id, content_id, storage_key, mime_type, file_size_bytes, checksum_sha256, status, created_at, updated_at
+     FROM media_assets
+     WHERE content_id = $1
+     ORDER BY created_at DESC`,
+    [contentId]
+  );
+  return rows;
+}
+
+export async function listContentRenditionsAndThumbnails(contentId: string) {
+  const { rows: renditions } = await query(
+    `SELECT r.id, r.asset_id, r.profile, r.codec, r.bitrate_kbps, r.manifest_key, r.status, r.created_at
+     FROM renditions r
+     JOIN media_assets ma ON ma.id = r.asset_id
+     WHERE ma.content_id = $1
+     ORDER BY r.bitrate_kbps ASC`,
+    [contentId]
+  );
+  const { rows: thumbnails } = await query(
+    `SELECT id, content_id, storage_key, width, height, is_primary, created_at
+     FROM thumbnails
+     WHERE content_id = $1
+     ORDER BY is_primary DESC, created_at DESC`,
+    [contentId]
+  );
+  return { renditions, thumbnails };
+}
+
 export async function listContent(filter: ContentFilter) {
   const conditions: string[] = [];
   const params: unknown[] = [];

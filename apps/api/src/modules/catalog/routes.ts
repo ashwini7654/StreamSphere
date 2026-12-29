@@ -38,6 +38,20 @@ router.delete(
   controller.deleteContent
 );
 
+router.get(
+  '/:id/assets',
+  authenticate,
+  requireRole('content_editor', 'media_ops', 'administrator'),
+  controller.listContentAssets
+);
+
+router.get(
+  '/:id/renditions',
+  authenticate,
+  requireRole('content_editor', 'media_ops', 'administrator'),
+  controller.listContentRenditions
+);
+
 router.post(
   '/:id/assets/presign-upload',
   authenticate,

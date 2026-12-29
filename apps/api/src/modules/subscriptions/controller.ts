@@ -84,9 +84,63 @@ export async function adminUpdateSubscription(
       req.body.status,
       req.body.currentPeriodEnd,
       req.user!.id,
-      req.requestId
+      req.requestId,
+      req.body.planCode
     );
     res.json({ subscription });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function adminListUsers(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { search, page, limit } = req.query as unknown as {
+      search?: string;
+      page?: number;
+      limit?: number;
+    };
+    const users = await service.adminListUsers(search, page, limit);
+    res.json({ users });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function adminGetUserEntitlements(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const entitlements = await service.adminGetUserEntitlements(req.params.userId as string);
+    res.json({ entitlements });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function adminRevokeEntitlement(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    await service.adminRevokeEntitlement(
+      req.params.id as string,
+      req.user!.id,
+      req.requestId
+    );
+    res.status(204).send();
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function adminListAuditLogs(req: Request, res: Response, next: NextFunction) {
+  try {
+    const logs = await service.adminListAuditLogs(30);
+    res.json({ logs });
   } catch (err) {
     next(err);
   }

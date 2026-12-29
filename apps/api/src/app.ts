@@ -9,6 +9,7 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { httpLoggerMiddleware } from './middleware/httpLogger';
 import { requestIdMiddleware } from './middleware/requestId';
 import authRoutes from './modules/auth/routes';
+import { listCategories } from './modules/catalog/controller';
 import catalogRoutes from './modules/catalog/routes';
 import mediaRoutes from './modules/media/routes';
 import { playbackRouter, streamRouter } from './modules/playback/routes';
@@ -107,6 +108,7 @@ export function createApp() {
 
   // Versioned API v1 routes
   const v1 = express.Router();
+  v1.get('/categories', listCategories);
   v1.use('/auth', authRoutes);
   v1.use('/content', catalogRoutes);
   v1.use('/processing-jobs', mediaRoutes);

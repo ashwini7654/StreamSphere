@@ -111,6 +111,8 @@ export interface ProcessingJob {
   id: string;
   asset_id: string;
   content_id: string;
+  content_title?: string;
+  content_slug?: string;
   storage_key: string;
   job_type: string;
   status: 'queued' | 'running' | 'completed' | 'failed' | 'dead_letter';
@@ -118,6 +120,77 @@ export interface ProcessingJob {
   attempt_count: number;
   max_attempts: number;
   last_error: string | null;
+  started_at?: string | null;
+  completed_at?: string | null;
+  created_at: string;
+}
+
+export interface ProcessingJobsResponse {
+  jobs: ProcessingJob[];
+  summary: Record<'queued' | 'running' | 'completed' | 'failed' | 'dead_letter', number>;
+  page: number;
+  limit: number;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export interface Rendition {
+  id: string;
+  asset_id: string;
+  profile: '480p' | '720p' | '1080p';
+  codec: string;
+  bitrate_kbps: number;
+  manifest_key: string;
+  status: string;
+}
+
+export interface Thumbnail {
+  id: string;
+  content_id: string;
+  storage_key: string;
+  width: number;
+  height: number;
+  is_primary: boolean;
+}
+
+export interface AdminUserSummary {
+  id: string;
+  email: string;
+  role: RoleName;
+  status: string;
+  created_at: string;
+  subscription_id: string | null;
+  subscription_status: string | null;
+  current_period_end: string | null;
+  plan_code: string | null;
+  plan_name: string | null;
+}
+
+export interface AdminEntitlement {
+  id: string;
+  user_id: string;
+  content_id: string | null;
+  plan_id: string | null;
+  source: string;
+  expires_at: string | null;
+  content_title?: string | null;
+  content_slug?: string | null;
+  plan_code?: string | null;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  actor_id: string | null;
+  actor_email: string | null;
+  action: string;
+  entity_type: string;
+  entity_id: string;
+  metadata_json: Record<string, unknown>;
+  request_id: string;
   created_at: string;
 }
 

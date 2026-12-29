@@ -81,12 +81,23 @@ export async function adminUpdateSubscription(
   status: string,
   currentPeriodEnd: string | undefined,
   actorId: string,
-  requestId: string
+  requestId: string,
+  planCode?: string
 ) {
+  let planId: string | undefined;
+  if (planCode) {
+    const plan = await repo.findPlanByCode(planCode);
+    if (!plan) {
+      throw Errors.notFound(`Plan '${planCode}' not found`);
+    }
+    planId = plan.id;
+  }
+
   const updated = await repo.updateSubscriptionStatus(
     subscriptionId,
     status,
-    currentPeriodEnd
+    currentPeriodEnd,
+    planId
   );
   if (!updated) {
     throw Errors.notFound('Subscription not found');
@@ -96,8 +107,38 @@ export async function adminUpdateSubscription(
     action: 'admin.subscription.update',
     entityType: 'subscription',
     entityId: subscriptionId,
-    metadata: { status, currentPeriodEnd },
+    metadata: { status, planCode, currentPeriodEnd },
     requestId,
   });
   return updated;
+}
+
+export async function adminListUsers(search?: string, page = 1, limit = 20) {
+  return repo.listAdminUsers(search, page, limit);
+}
+
+export async function adminGetUserEntitlements(userId: string) {
+  return repo.listUserEntitlements(userId);
+}
+
+export async function adminRevokeEntitlement(
+  entitlementId: string,
+  actorId: string,
+  requestId: string
+) {
+  const deleted = await repo.deleteEntitlement(entitlementId);
+  if (!deleted) {
+    throw Errors.notFound('Entitlement not found');
+  }
+  await writeAuditLog({
+    actorId,
+    action: 'admin.entitlement.revoke',
+    entityType: 'entitlement',
+    entityId: entitlementId,
+    requestId,
+  });
+}
+
+export async function adminListAuditLogs(limit = 30) {
+  return repo.listRecentAuditLogs(limit);
 }

@@ -1,6 +1,33 @@
 import { NextFunction, Request, Response } from 'express';
 import * as service from './service';
 
+export async function listCategories(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const categories = await service.listCategories();
+    res.json({ categories });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function listContentAssets(req: Request, res: Response, next: NextFunction) {
+  try {
+    const assets = await service.listContentAssets(req.params.id as string);
+    res.json({ assets });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function listContentRenditions(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = await service.listContentRenditions(req.params.id as string);
+    res.json(data);
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function listContent(req: Request, res: Response, next: NextFunction) {
   try {
     const result = await service.listContent(req.query as never);

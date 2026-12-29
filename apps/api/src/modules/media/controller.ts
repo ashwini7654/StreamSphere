@@ -3,9 +3,13 @@ import * as service from './service';
 
 export async function listJobs(req: Request, res: Response, next: NextFunction) {
   try {
-    const { status, limit } = req.query as unknown as { status?: string; limit?: number };
-    const jobs = await service.listJobs(status, limit);
-    res.json({ jobs });
+    const { status, page, limit } = req.query as unknown as {
+      status?: string;
+      page?: number;
+      limit?: number;
+    };
+    const data = await service.listJobs(status, page, limit);
+    res.json(data);
   } catch (err) {
     next(err);
   }

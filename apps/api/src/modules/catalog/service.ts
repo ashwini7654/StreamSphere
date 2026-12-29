@@ -6,6 +6,26 @@ import { writeAuditLog } from '../../utils/audit';
 import { Errors } from '../../utils/errors';
 import * as repo from './repository';
 
+export async function listCategories() {
+  return repo.listCategories();
+}
+
+export async function listContentAssets(contentId: string) {
+  const content = await repo.findContentBySlugOrId(contentId);
+  if (!content) {
+    throw Errors.notFound('Content item not found');
+  }
+  return repo.listContentAssets(content.id);
+}
+
+export async function listContentRenditions(contentId: string) {
+  const content = await repo.findContentBySlugOrId(contentId);
+  if (!content) {
+    throw Errors.notFound('Content item not found');
+  }
+  return repo.listContentRenditionsAndThumbnails(content.id);
+}
+
 export async function listContent(filter: repo.ContentFilter) {
   return repo.listContent(filter);
 }
@@ -112,6 +132,9 @@ export async function completeAssetUpload(
 
   if (!result.deduplicated) {
     try {
+      if (redis.status === 'wait') {
+        await redis.connect();
+      }
       if (redis.status === 'ready') {
         await redis.rpush('streamsphere:media:jobs', JSON.stringify(result.job));
       }
