@@ -53,3 +53,8 @@ Verify row counts after restore:
 ```powershell
 docker exec streamsphere-postgres psql -U streamsphere -d streamsphere -c "SELECT COUNT(*) FROM users; SELECT COUNT(*) FROM content_items;"
 ```
+
+## 4. Verified Evidence Snapshot (2026-12-29)
+- **Backup & Restore (`backup-db.ps1` / `restore-db.ps1`)**: Created `infra\backups\streamsphere-20261229-205021.sql` (`328,870 bytes`) and restored cleanly (`users: 48`, `content_items: 6`, `renditions: 36`).
+- **Playwright E2E (`npm --workspace=apps/web run test:e2e`)**: `5 passed (3.8s)` in Chromium against the live stack (`:3000`, `:4000`, `:8000`).
+- **GitHub Actions CI/CD (`gh run list`)**: `StreamSphere CI` (`52550495995`) and `StreamSphere Staging CD` (`52550496003`) passed on `main`.
