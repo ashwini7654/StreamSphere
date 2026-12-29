@@ -3,9 +3,13 @@ from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+_parents = Path(__file__).resolve().parents
+_root_env = (_parents[3] if len(_parents) > 3 else _parents[-1]) / ".env"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=str(Path(__file__).resolve().parents[3] / ".env"),
+        env_file=str(_root_env),
         env_file_encoding="utf-8",
         extra="ignore",
     )
