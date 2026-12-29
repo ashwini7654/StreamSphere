@@ -148,10 +148,14 @@ export async function authorizeAndBuildManifest(assetId: string, token: string) 
     );
   }
 
-  const renditions = await repo.getAssetRenditions(assetId);
+  const [asset, renditions] = await Promise.all([
+    repo.findAssetWithContent(assetId),
+    repo.getAssetRenditions(assetId),
+  ]);
   return {
     assetId,
     sessionId: payload.session_id,
+    storageKey: asset?.storage_key ?? null,
     renditions,
   };
 }

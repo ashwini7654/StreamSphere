@@ -39,6 +39,7 @@ postgres_data/
 redis_data/
 tmp/
 *.mp4
+!apps/api/assets/sample.mp4
 *.m3u8
 hls/
 

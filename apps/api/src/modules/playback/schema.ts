@@ -13,4 +13,5 @@ export const heartbeatSchema = z.object({
 
 export const streamQuerySchema = z.object({
   token: z.string().min(1),
+  format: z.enum(['hls', 'mp4']).optional(),
 });

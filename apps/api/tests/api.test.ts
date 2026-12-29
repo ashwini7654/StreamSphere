@@ -155,11 +155,22 @@ describe('StreamSphere Phase 2 API Integration Tests', () => {
     expect(started.status).toBe(201);
     const { sessionId, playbackUrl } = started.body;
 
-    // Stream endpoint succeeds while subscription is active
+    // Stream endpoint succeeds while subscription is active (MP4 + Range + CORP)
     const streamOk = await request(app).get(playbackUrl);
     expect(streamOk.status).toBe(200);
     expect(streamOk.headers['cross-origin-resource-policy']).toBe('cross-origin');
-    expect(streamOk.text).toContain('#EXTM3U');
+    expect(streamOk.headers['content-type']).toContain('video/mp4');
+
+    const streamRange = await request(app)
+      .get(playbackUrl)
+      .set('Range', 'bytes=0-63');
+    expect(streamRange.status).toBe(206);
+    expect(streamRange.headers['cross-origin-resource-policy']).toBe('cross-origin');
+
+    const streamHls = await request(app).get(`${playbackUrl}&format=hls`);
+    expect(streamHls.status).toBe(200);
+    const hlsBody = streamHls.text ?? Buffer.from(streamHls.body).toString('utf8');
+    expect(hlsBody).toContain('#EXTM3U');
 
     // Expire subscription via payment webhook
     const expirePayload = JSON.stringify({

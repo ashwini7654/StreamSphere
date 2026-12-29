@@ -1,4 +1,5 @@
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { Readable } from 'node:stream';
+import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { env } from '../config/env';
 import { logger } from '../config/logger';
@@ -32,5 +33,38 @@ export async function createPresignedUploadUrl(
   } catch (err) {
     logger.error({ err, storageKey }, 'Failed to generate S3 presigned upload URL');
     throw Errors.badGateway('Object storage presign failed', 'S3_PRESIGN_FAILED');
+  }
+}
+
+export interface MediaStreamResult {
+  body: Readable;
+  contentType: string;
+  contentLength?: number;
+  contentRange?: string;
+  statusCode: 200 | 206;
+}
+
+export async function getMediaObjectStream(
+  storageKey: string,
+  rangeHeader?: string
+): Promise<MediaStreamResult | null> {
+  try {
+    const command = new GetObjectCommand({
+      Bucket: env.S3_BUCKET_MEDIA,
+      Key: storageKey,
+      ...(rangeHeader ? { Range: rangeHeader } : {}),
+    });
+    const out = await s3Client.send(command);
+    if (!out.Body) return null;
+
+    return {
+      body: out.Body as Readable,
+      contentType: out.ContentType || 'video/mp4',
+      contentLength: out.ContentLength,
+      contentRange: out.ContentRange,
+      statusCode: out.ContentRange ? 206 : 200,
+    };
+  } catch {
+    return null;
   }
 }
