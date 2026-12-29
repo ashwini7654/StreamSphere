@@ -46,6 +46,8 @@ export async function streamAsset(req: Request, res: Response, next: NextFunctio
     const token = req.query.token as string;
     const manifest = await service.authorizeAndBuildManifest(req.params.assetId as string, token);
 
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+
     if (req.accepts('application/json') && !req.accepts('application/vnd.apple.mpegurl')) {
       res.json(manifest);
       return;

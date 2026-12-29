@@ -124,10 +124,11 @@ export async function apiFetch<T>(
 
   if (res.status === 401 && !skipAuth && baseUrl === API_BASE_URL) {
     const nextToken = await attemptTokenRefresh();
-    if (nextToken) {
+    const freshToken = getStoredTokens().accessToken || nextToken;
+    if (freshToken) {
       res = await fetch(`${baseUrl}${path}`, {
         ...rest,
-        headers: buildHeaders(nextToken),
+        headers: buildHeaders(freshToken),
       });
     }
   }

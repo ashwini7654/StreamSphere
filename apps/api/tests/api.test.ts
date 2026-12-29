@@ -158,6 +158,7 @@ describe('StreamSphere Phase 2 API Integration Tests', () => {
     // Stream endpoint succeeds while subscription is active
     const streamOk = await request(app).get(playbackUrl);
     expect(streamOk.status).toBe(200);
+    expect(streamOk.headers['cross-origin-resource-policy']).toBe('cross-origin');
     expect(streamOk.text).toContain('#EXTM3U');
 
     // Expire subscription via payment webhook

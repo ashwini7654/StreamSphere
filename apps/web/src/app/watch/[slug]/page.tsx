@@ -13,6 +13,7 @@ export default function WatchPage() {
   const slug = params.slug;
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const cleanupTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [session, setSession] = useState<PlaybackSessionStartResponse | null>(null);
   const [content, setContent] = useState<ContentItem | null>(null);
   const [midSessionError, setMidSessionError] = useState<{
@@ -37,10 +38,15 @@ export default function WatchPage() {
       .catch(() => {});
   }, [slug]);
 
-  // Periodic heartbeat every 15s + clean DELETE on unmount
+  // Periodic heartbeat every 15s + StrictMode-safe DELETE on real unmount
   useEffect(() => {
     if (!session) return;
     const sessionId = session.sessionId;
+
+    if (cleanupTimerRef.current) {
+      clearTimeout(cleanupTimerRef.current);
+      cleanupTimerRef.current = null;
+    }
 
     const interval = setInterval(async () => {
       try {
@@ -65,9 +71,11 @@ export default function WatchPage() {
 
     return () => {
       clearInterval(interval);
-      void apiFetch(`/api/v1/playback/sessions/${sessionId}`, {
-        method: 'DELETE',
-      }).catch(() => {});
+      cleanupTimerRef.current = setTimeout(() => {
+        void apiFetch(`/api/v1/playback/sessions/${sessionId}`, {
+          method: 'DELETE',
+        }).catch(() => {});
+      }, 150);
     };
   }, [session, content?.duration_seconds]);
 

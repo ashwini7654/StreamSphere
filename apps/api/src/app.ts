@@ -32,7 +32,11 @@ export function createApp() {
     next();
   });
   app.use(httpLoggerMiddleware);
-  app.use(helmet());
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    })
+  );
   app.use(cors());
   app.use(
     express.json({
