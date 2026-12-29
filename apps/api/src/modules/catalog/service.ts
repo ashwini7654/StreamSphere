@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { redis } from '../../config/redis';
 import { logger } from '../../config/logger';
-import { createPresignedUploadUrl } from '../../integrations/s3';
+import { createPresignedUploadUrl, uploadMediaObject } from '../../integrations/s3';
 import { writeAuditLog } from '../../utils/audit';
 import { Errors } from '../../utils/errors';
 import * as repo from './repository';
@@ -115,6 +115,35 @@ export async function presignAssetUpload(
     storageKey,
     uploadUrl,
     expiresInSeconds: 900,
+  };
+}
+
+export async function uploadAssetDirect(
+  contentId: string,
+  filename: string,
+  mimeType: string,
+  fileBuffer: Buffer
+) {
+  if (!fileBuffer || fileBuffer.length === 0) {
+    throw Errors.badRequest('Uploaded media file cannot be empty', undefined, 'EMPTY_FILE');
+  }
+  const content = await repo.findContentBySlugOrId(contentId);
+  if (!content) {
+    throw Errors.notFound('Content item not found');
+  }
+
+  const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const storageKey = `raw/${content.slug}/${crypto.randomUUID()}-${safeName}`;
+  const checksumSha256 = crypto.createHash('sha256').update(fileBuffer).digest('hex');
+
+  await uploadMediaObject(storageKey, fileBuffer, mimeType);
+
+  return {
+    contentId: content.id,
+    storageKey,
+    mimeType,
+    fileSizeBytes: fileBuffer.length,
+    checksumSha256,
   };
 }
 

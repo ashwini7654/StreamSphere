@@ -31,6 +31,7 @@ export default function StudioPage() {
   const [durationSeconds, setDurationSeconds] = useState(1800);
   const [itemStatus, setItemStatus] = useState<'draft' | 'published' | 'archived'>('draft');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const [selectedContentId, setSelectedContentId] = useState('');
   const [uploadFile, setUploadFile] = useState<File | null>(null);
@@ -151,57 +152,49 @@ export default function StudioPage() {
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedContentId || !uploadFile) return;
-    setStatusMsg('Requesting MinIO presigned upload URL...');
+    setUploadError(null);
+    setStatusMsg('Uploading video to object storage...');
     try {
-      const presign = await apiFetch<{
+      const mimeType = uploadFile.type || 'video/mp4';
+      const uploaded = await apiFetch<{
         storageKey: string;
-        uploadUrl: string;
-      }>(`/api/v1/content/${selectedContentId}/assets/presign-upload`, {
+        mimeType: string;
+        fileSizeBytes: number;
+        checksumSha256: string;
+      }>(`/api/v1/content/${selectedContentId}/assets/upload`, {
         method: 'POST',
-        body: JSON.stringify({
-          filename: uploadFile.name,
-          mimeType: uploadFile.type || 'video/mp4',
-        }),
+        headers: {
+          'Content-Type': mimeType,
+          'x-filename': uploadFile.name,
+        },
+        body: uploadFile,
       });
-
-      setStatusMsg('Uploading file to MinIO object storage...');
-      let minioUploaded = true;
-      try {
-        const putRes = await fetch(presign.uploadUrl, {
-          method: 'PUT',
-          headers: { 'Content-Type': uploadFile.type || 'video/mp4' },
-          body: uploadFile,
-        });
-        if (!putRes.ok) {
-          minioUploaded = false;
-        }
-      } catch {
-        // Browser CORS may block direct MinIO PUT in local dev; still complete metadata & job
-        minioUploaded = false;
-      }
 
       setStatusMsg('Recording asset metadata & enqueueing transcoding job...');
       await apiFetch(`/api/v1/content/${selectedContentId}/assets/complete`, {
         method: 'POST',
         body: JSON.stringify({
-          storageKey: presign.storageKey,
-          mimeType: uploadFile.type || 'video/mp4',
-          fileSizeBytes: Math.max(uploadFile.size, 1),
-          checksumSha256: `sha256-web-${Date.now()}`,
+          storageKey: uploaded.storageKey,
+          mimeType: uploaded.mimeType,
+          fileSizeBytes: uploaded.fileSizeBytes,
+          checksumSha256: uploaded.checksumSha256,
           idempotencyKey: `web-upload-${selectedContentId}-${Date.now()}`,
         }),
       });
 
-      setStatusMsg(
-        minioUploaded
-          ? 'Video uploaded and queued for transcoding.'
-          : 'Video metadata saved and queued for processing.'
-      );
+      setStatusMsg('Video uploaded to MinIO and queued for transcoding.');
       setUploadFile(null);
       void queryClient.invalidateQueries({ queryKey: ['studio-assets', selectedContentId] });
       void queryClient.invalidateQueries({ queryKey: ['studio-renditions', selectedContentId] });
     } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : 'Upload failed');
+      setStatusMsg(null);
+      setUploadError(
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+          ? err.message
+          : 'Upload failed'
+      );
     }
   };
 
@@ -227,6 +220,14 @@ export default function StudioPage() {
       {statusMsg && (
         <div className="rounded-xl border border-indigo-500/40 bg-indigo-950/30 p-3 text-sm text-indigo-200">
           {statusMsg}
+        </div>
+      )}
+      {uploadError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-500/40 bg-rose-950/30 p-3 text-sm text-rose-200"
+        >
+          {uploadError}
         </div>
       )}
 

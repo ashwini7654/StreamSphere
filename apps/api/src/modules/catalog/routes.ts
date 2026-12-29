@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { authenticate, requireRole } from '../../middleware/auth';
 import { validate } from '../../middleware/validate';
 import * as controller from './controller';
@@ -58,6 +58,14 @@ router.post(
   requireRole('content_editor', 'media_ops', 'administrator'),
   validate({ body: presignUploadSchema }),
   controller.presignUpload
+);
+
+router.post(
+  '/:id/assets/upload',
+  authenticate,
+  requireRole('content_editor', 'media_ops', 'administrator'),
+  express.raw({ type: ['video/*', 'application/octet-stream'], limit: '500mb' }),
+  controller.uploadDirect
 );
 
 router.post(

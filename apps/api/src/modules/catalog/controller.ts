@@ -94,6 +94,23 @@ export async function presignUpload(req: Request, res: Response, next: NextFunct
   }
 }
 
+export async function uploadDirect(req: Request, res: Response, next: NextFunction) {
+  try {
+    const filename = req.header('x-filename') || 'upload.mp4';
+    const mimeType = req.header('content-type') || 'video/mp4';
+    const fileBuffer = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    const result = await service.uploadAssetDirect(
+      req.params.id as string,
+      filename,
+      mimeType,
+      fileBuffer
+    );
+    res.status(201).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function completeUpload(req: Request, res: Response, next: NextFunction) {
   try {
     const result = await service.completeAssetUpload(
