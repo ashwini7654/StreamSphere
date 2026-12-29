@@ -145,6 +145,16 @@ paths:
       responses:
         '200':
           description: Presigned URL generated
+  /api/v1/content/{id}/assets/upload:
+    post:
+      summary: Upload binary video directly to MinIO via backend proxy
+      tags:
+        - Media
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Uploaded to MinIO with SHA-256 checksum
   /api/v1/content/{id}/assets:
     get:
       summary: List media assets for a content item

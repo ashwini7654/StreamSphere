@@ -303,6 +303,19 @@
           }
         },
         {
+          "name": "Upload Video Asset (Direct MinIO Proxy)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "video/mp4" },
+              { "key": "x-filename", "value": "sample.mp4" }
+            ],
+            "body": { "mode": "file", "file": { "src": "" } },
+            "url": "{{baseUrl}}/api/v1/content/{{contentId}}/assets/upload"
+          }
+        },
+        {
           "name": "List Content Renditions",
           "request": {
             "method": "GET",
