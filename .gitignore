@@ -47,3 +47,8 @@ hls/
 Thumbs.db
 .vscode/
 .idea/
+#handbook
+14-streamsphere.docx
+
+# Database backups
+infra/backups/
