@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { NextFunction, Request, Response } from 'express';
+import { logger } from '../../config/logger';
 import { getMediaObjectStream } from '../../integrations/s3';
 import * as service from './service';
 
@@ -114,6 +115,10 @@ export async function streamAsset(req: Request, res: Response, next: NextFunctio
     if (manifest.storageKey) {
       const minioStream = await getMediaObjectStream(manifest.storageKey, range);
       if (minioStream) {
+        logger.info(
+          { assetId: manifest.assetId, storageKey: manifest.storageKey, servedFrom: 'minio' },
+          'Streaming asset'
+        );
         res.status(minioStream.statusCode);
         res.setHeader('Content-Type', minioStream.contentType);
         res.setHeader('Accept-Ranges', 'bytes');
@@ -128,6 +133,10 @@ export async function streamAsset(req: Request, res: Response, next: NextFunctio
       }
     }
 
+    logger.info(
+      { assetId: manifest.assetId, storageKey: manifest.storageKey, servedFrom: 'sample-fallback' },
+      'Streaming asset'
+    );
     streamLocalSampleMp4(req, res);
   } catch (err) {
     next(err);

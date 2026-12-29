@@ -134,7 +134,7 @@ export default function WatchPage() {
             controls
             autoPlay
             playsInline
-            className="aspect-video w-full"
+            className="w-full aspect-video object-contain bg-black"
             src={`${API_BASE_URL}${session.playbackUrl}`}
           >
             Your browser does not support HTML5 video playback.
