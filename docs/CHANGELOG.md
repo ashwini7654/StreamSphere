@@ -2,6 +2,14 @@
 
 All notable changes to StreamSphere will be documented in this file.
 
+## [0.5.0] - 2026-12-29 (Phase 5: Comprehensive Testing, CI/CD & Finalized Docs)
+
+### Added
+- Backend edge-case & security Vitest suite (`apps/api/tests/edge-cases.test.ts`) covering tampered/expired HMAC tokens, parallel concurrency race conditions, expired subscriber replay prevention, idempotency deduplication, upload validation, progress sync, and RBAC.
+- Playwright E2E suite (`apps/web/playwright.config.ts`, `apps/web/e2e/journeys.spec.ts`, `test:e2e` script) covering discovery, auth, playlists, playback entitlement errors, and role-gated console checks.
+- GitHub Actions CI/CD workflows (`.github/workflows/ci.yml` for `api`, `media-python`, `web`, and `docker-and-security`; `.github/workflows/cd-staging.yml` for staging deployment).
+- Finalized OpenAPI 3.1 specification (`docs/openapi.yaml`) and Postman Collection + Local Environment (`docs/StreamSphere.postman_collection.json`, `docs/StreamSphere.postman_environment.json`).
+
 ## [0.4.0] - 2026-12-29 (Phase 4: Next.js 15 App Router Frontend)
 
 ### Added

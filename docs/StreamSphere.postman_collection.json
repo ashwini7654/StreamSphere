@@ -1,0 +1,263 @@
+{
+  "info": {
+    "name": "StreamSphere API Collection",
+    "description": "End-to-end Postman collection for StreamSphere Express API (:4000) and FastAPI Media & Analytics Service (:8000).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000" },
+    { "key": "mediaPyUrl", "value": "http://localhost:8000" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "userId", "value": "" },
+    { "key": "contentId", "value": "" },
+    { "key": "assetId", "value": "" },
+    { "key": "sessionId", "value": "" },
+    { "key": "playlistId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Health & Readiness",
+      "item": [
+        {
+          "name": "API Health",
+          "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+        },
+        {
+          "name": "API Ready",
+          "request": { "method": "GET", "url": "{{baseUrl}}/ready" }
+        },
+        {
+          "name": "Media Python Health",
+          "request": { "method": "GET", "url": "{{mediaPyUrl}}/health" }
+        }
+      ]
+    },
+    {
+      "name": "2. Auth",
+      "item": [
+        {
+          "name": "Login (Viewer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.accessToken) pm.collectionVariables.set('accessToken', data.accessToken);",
+                  "if (data.refreshToken) pm.collectionVariables.set('refreshToken', data.refreshToken);",
+                  "if (data.user && data.user.id) pm.collectionVariables.set('userId', data.user.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"viewer@streamsphere.local\",\n  \"password\": \"StreamSphereDev!2026\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Get Me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/auth/me"
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.accessToken) pm.collectionVariables.set('accessToken', data.accessToken);",
+                  "if (data.refreshToken) pm.collectionVariables.set('refreshToken', data.refreshToken);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/refresh"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Catalog & Subscriptions",
+      "item": [
+        {
+          "name": "List Published Content",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.items && data.items[0]) pm.collectionVariables.set('contentId', data.items[0].id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/content?status=published"
+          }
+        },
+        {
+          "name": "Get Content Detail (Capture Asset ID)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.item && data.item.assets && data.item.assets[0]) {",
+                  "  pm.collectionVariables.set('assetId', data.item.assets[0].id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/content/{{contentId}}"
+          }
+        },
+        {
+          "name": "List Plans",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/plans" }
+        },
+        {
+          "name": "Sandbox Checkout (Standard Plan)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"planCode\": \"standard\"\n}" },
+            "url": "{{baseUrl}}/api/v1/subscriptions/checkout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Playback & Playlists",
+      "item": [
+        {
+          "name": "Start Playback Session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.sessionId) pm.collectionVariables.set('sessionId', data.sessionId);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assetId\": \"{{assetId}}\",\n  \"deviceFingerprint\": \"postman-client-01\",\n  \"deviceName\": \"Postman Desktop\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/playback/sessions"
+          }
+        },
+        {
+          "name": "Playback Heartbeat",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"positionSeconds\": 120,\n  \"durationSeconds\": 2400\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/playback/sessions/{{sessionId}}/heartbeat"
+          }
+        },
+        {
+          "name": "End Playback Session",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/playback/sessions/{{sessionId}}"
+          }
+        },
+        {
+          "name": "Create Playlist",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.playlist && data.playlist.id) pm.collectionVariables.set('playlistId', data.playlist.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Weekend Watchlist\",\n  \"isPublic\": false\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/playlists"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Media Python & Analytics",
+      "item": [
+        {
+          "name": "Recommendations for User",
+          "request": {
+            "method": "GET",
+            "url": "{{mediaPyUrl}}/api/v1/recommendations/{{userId}}?limit=5"
+          }
+        },
+        {
+          "name": "Analytics Overview",
+          "request": {
+            "method": "GET",
+            "url": "{{mediaPyUrl}}/api/v1/analytics/overview"
+          }
+        }
+      ]
+    }
+  ]
+}

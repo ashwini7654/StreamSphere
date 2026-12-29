@@ -139,3 +139,20 @@ npm --workspace=apps/web run test
 ### Frontend Routes
 - **Public & Viewer**: `/` (Discover), `/browse`, `/content/[slug]`, `/watch/[slug]`, `/playlists`, `/subscriptions`, `/account`, `/login`, `/signup`
 - **Role-Gated Consoles**: `/studio` (`content_editor`, `administrator`), `/ops` (`media_ops`, `administrator`), `/admin` (`subscription_support`, `administrator`)
+
+## Phase 5 E2E Testing, CI/CD & API Docs
+
+### Playwright E2E Tests
+```powershell
+npx --workspace=apps/web playwright install chromium
+npm --workspace=apps/web run test:e2e
+```
+
+### API Documentation & Postman
+- **Swagger UI**: `http://localhost:4000/api/docs`
+- **OpenAPI 3.1 Spec**: `docs/openapi.yaml`
+- **Postman Collection & Environment**: `docs/StreamSphere.postman_collection.json`, `docs/StreamSphere.postman_environment.json`
+
+### CI/CD Workflows
+- `.github/workflows/ci.yml`: Runs `api`, `media-python`, `web`, and `docker-and-security` jobs on `main` pushes and PRs.
+- `.github/workflows/cd-staging.yml`: Manual (`workflow_dispatch`) and `main`-gated staging deployment pipeline.
